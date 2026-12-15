@@ -39,3 +39,11 @@
 - When making a technical choice (library, data model, approach), give the
   trade-off in one line before committing to it.
   Example: "Using X — simpler setup, but less flexible than Y."
+
+## Rule 6 — Every finished change goes live
+- Once a change is built and its checks pass (lint, build, tests), commit it and
+  push to `main` without asking. Vercel redeploys the live site from `main`.
+- Never push code that failed its checks.
+- After pushing, confirm the new version is live and re-run the live checks.
+- If a change also needs SQL run in Supabase, push in the order that keeps live
+  bookings working, and tell the user exactly when to run the SQL.
