@@ -93,6 +93,14 @@ export function formatDate(date: string): string {
   }).format(new Date(`${date}T00:00:00Z`));
 }
 
+/** "2026-12-17" -> "Thu 17 Dec" */
+export function formatShortDate(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  const weekday = new Intl.DateTimeFormat("en-IN", { weekday: "short", timeZone: "UTC" }).format(d);
+  const dayMonth = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }).format(d);
+  return `${weekday} ${dayMonth}`;
+}
+
 /** Strip spaces, dashes and brackets; keep a leading +. Returns null if not 10-13 digits. */
 export function normalisePhone(input: string): string | null {
   const cleaned = input.trim().replace(/[\s\-().]/g, "");
