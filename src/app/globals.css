@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Light theme only in v1: one high-contrast look on every phone. */
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: #f8fafc; /* slate-50 */
+  color: #0f172a; /* slate-900 */
+  font-family: var(--font-sans);
+  font-size: 18px; /* never below 16px, so phones don't zoom into inputs */
+}
