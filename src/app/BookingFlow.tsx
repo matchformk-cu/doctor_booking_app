@@ -2,7 +2,14 @@
 
 import { useRef, useState, useTransition } from "react";
 import { bookSlot, getFreeSlots, type FreeSlotsResult } from "./actions";
-import { formatDate, formatTime, MAX_DAYS_AHEAD, MAX_UPCOMING_PER_PHONE } from "@/lib/slots";
+import {
+  formatDate,
+  formatTime,
+  MAX_DAYS_AHEAD,
+  MAX_UPCOMING_PER_PHONE,
+  mobileDigitsFromInput,
+  mobileNumberProblem,
+} from "@/lib/slots";
 
 type Step = "pick" | "details" | "done";
 type Booking = { date: string; time: string; name: string };
@@ -31,7 +38,10 @@ export default function BookingFlow({ today, maxDate }: { today: string; maxDate
   const [slots, setSlots] = useState<FreeSlotsResult | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(""); // digits only, at most 10
+  const [showPhoneError, setShowPhoneError] = useState(false); // after leaving the box or tapping Confirm
+  const phoneInput = useRef<HTMLInputElement>(null);
+  const phoneProblem = mobileNumberProblem(phone);
   const [notice, setNotice] = useState<string | null>(null); // shown above the time grid
   const [formError, setFormError] = useState<string | null>(null); // shown in the details form
   const [booking, setBooking] = useState<Booking | null>(null);
@@ -79,6 +89,12 @@ export default function BookingFlow({ today, maxDate }: { today: string; maxDate
     e.preventDefault();
     if (!time || saving) return;
     setFormError(null);
+    if (phoneProblem) {
+      // Don't send anything until the mobile number is 10 valid digits.
+      setShowPhoneError(true);
+      phoneInput.current?.focus();
+      return;
+    }
     startSaving(async () => {
       let result;
       try {
@@ -114,6 +130,7 @@ export default function BookingFlow({ today, maxDate }: { today: string; maxDate
     setTime(null);
     setName("");
     setPhone("");
+    setShowPhoneError(false);
     setNotice(null);
     setFormError(null);
     setBooking(null);
@@ -181,22 +198,36 @@ export default function BookingFlow({ today, maxDate }: { today: string; maxDate
               Mobile number
             </label>
             <p id="phone-hint" className="-mt-1 mb-2 text-base text-slate-600">
-              10-digit Indian mobile number
+              10 digits, without +91 or 0
             </p>
             <input
+              ref={phoneInput}
               id="phone"
-              aria-describedby="phone-hint"
               name="phone"
               type="tel"
-              inputMode="tel"
-              autoComplete="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
               required
-              maxLength={20}
-              placeholder="98765 43210"
+              placeholder="9876543210"
               value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              className={inputClass}
+              onChange={(e) => setPhone(mobileDigitsFromInput(e.target.value))}
+              onBlur={() => {
+                if (phone) setShowPhoneError(true);
+              }}
+              aria-invalid={showPhoneError && phoneProblem ? true : undefined}
+              aria-describedby={showPhoneError && phoneProblem ? "phone-hint phone-error" : "phone-hint"}
+              className={`${inputClass} ${
+                showPhoneError && phoneProblem ? "border-red-700 focus:border-red-700 focus:ring-red-200" : ""
+              }`}
             />
+            <p className="mt-1 text-base text-slate-600" aria-hidden="true">
+              {phone.length}/10 digits
+            </p>
+            {showPhoneError && phoneProblem && (
+              <p id="phone-error" role="alert" className="mt-2 text-lg font-semibold text-red-800">
+                {phoneProblem}
+              </p>
+            )}
           </div>
 
           {formError && (

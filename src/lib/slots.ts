@@ -112,6 +112,27 @@ export function normalisePhone(input: string): string | null {
   return match ? `+91${match[1]}` : null;
 }
 
+/**
+ * What the mobile box keeps as the patient types or pastes: digits only, at most 10.
+ * A pasted "+91 98765 43210" or "098765 43210" keeps just the 10-digit number.
+ */
+export function mobileDigitsFromInput(raw: string): string {
+  let digits = raw.replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  else if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+  return digits.slice(0, 10);
+}
+
+/** Error to show under the mobile box, or null if it's a valid 10-digit Indian mobile number. */
+export function mobileNumberProblem(digits: string): string | null {
+  if (digits.length === 0) return "Please enter your mobile number.";
+  if (digits.length < 10) {
+    return `Mobile number must be 10 digits. You've entered ${digits.length}.`;
+  }
+  if (!/^[6-9]/.test(digits)) return "Indian mobile numbers start with 6, 7, 8 or 9.";
+  return null;
+}
+
 /** "+919876543210" or "9876543210" -> "98765 43210"; anything else shown as stored. */
 export function formatPhone(phone: string): string {
   const match = phone.match(/^(?:\+91)?([0-9]{5})([0-9]{5})$/);
