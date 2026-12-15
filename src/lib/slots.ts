@@ -1,11 +1,13 @@
 // Slot rules for the clinic. Pure functions: safe to use on server and in the browser.
-// The database enforces the same rules (see supabase/migrations/0001_create_bookings.sql).
+// The database enforces the same rules (see supabase/migrations/).
 
 export const CLINIC_TIME_ZONE = "Asia/Kolkata";
 export const SLOT_MINUTES = 15;
 export const OPEN_HOUR = 9; // first slot 09:00
 export const CLOSE_HOUR = 17; // last slot starts 16:45
 export const MAX_DAYS_AHEAD = 30;
+// Enforced by the database (0003_phone_limit.sql, max_upcoming). Keep the two in sync.
+export const MAX_UPCOMING_PER_PHONE = 2;
 
 /** All slot start times in a day, as "HH:MM" (09:00 ... 16:45). */
 export function allSlotTimes(): string[] {
@@ -101,10 +103,19 @@ export function formatShortDate(date: string): string {
   return `${weekday} ${dayMonth}`;
 }
 
-/** Strip spaces, dashes and brackets; keep a leading +. Returns null if not 10-13 digits. */
+/** Indian mobile -> "+91XXXXXXXXXX", or null if it isn't one. */
 export function normalisePhone(input: string): string | null {
+  // Indian mobiles only, stored one way (+91XXXXXXXXXX) so the per-phone limit can't be dodged by retyping.
+  // Accepts "98765 43210", "+91 98765-43210", "919876543210", "098765 43210".
   const cleaned = input.trim().replace(/[\s\-().]/g, "");
-  return /^\+?[0-9]{10,13}$/.test(cleaned) ? cleaned : null;
+  const match = cleaned.match(/^(?:\+91|91|0)?([6-9][0-9]{9})$/);
+  return match ? `+91${match[1]}` : null;
+}
+
+/** "+919876543210" or "9876543210" -> "98765 43210"; anything else shown as stored. */
+export function formatPhone(phone: string): string {
+  const match = phone.match(/^(?:\+91)?([0-9]{5})([0-9]{5})$/);
+  return match ? `${match[1]} ${match[2]}` : phone;
 }
 
 export function normaliseName(input: string): string | null {

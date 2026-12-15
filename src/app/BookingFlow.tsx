@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { bookSlot, getFreeSlots, type FreeSlotsResult } from "./actions";
-import { formatDate, formatTime, MAX_DAYS_AHEAD } from "@/lib/slots";
+import { formatDate, formatTime, MAX_DAYS_AHEAD, MAX_UPCOMING_PER_PHONE } from "@/lib/slots";
 
 type Step = "pick" | "details" | "done";
 type Booking = { date: string; time: string; name: string };
@@ -17,7 +17,10 @@ const PROBLEM_TEXT: Record<string, string> = {
 
 const BOOK_ERROR_TEXT: Record<string, string> = {
   "bad-name": "Please enter your name.",
-  "bad-phone": "Please enter a valid phone number (10 digits, or with country code).",
+  "bad-phone": "Please enter a 10-digit Indian mobile number, for example 98765 43210.",
+  limit:
+    `This phone number already has ${MAX_UPCOMING_PER_PHONE} upcoming appointments. ` +
+    "Please contact the clinic to book another, or book again after one of them has passed.",
   "bad-slot": "That time can no longer be booked. Please pick another time.",
   server: "Sorry, something went wrong. Please try again.",
 };
@@ -175,10 +178,14 @@ export default function BookingFlow({ today, maxDate }: { today: string; maxDate
           </div>
           <div>
             <label htmlFor="phone" className={labelClass}>
-              Phone number
+              Mobile number
             </label>
+            <p id="phone-hint" className="-mt-1 mb-2 text-base text-slate-600">
+              10-digit Indian mobile number
+            </p>
             <input
               id="phone"
+              aria-describedby="phone-hint"
               name="phone"
               type="tel"
               inputMode="tel"

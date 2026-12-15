@@ -5,6 +5,7 @@ import { supabaseSession } from "@/lib/supabase-session";
 import {
   addDays,
   formatDate,
+  formatPhone,
   formatShortDate,
   formatTime,
   isSunday,
@@ -265,11 +266,6 @@ function DayLink({ date, label }: { date: string | null; label: string }) {
       {label}
     </Link>
   );
-}
-
-/** "9876543210" -> "98765 43210"; other formats shown as stored. */
-function formatPhone(phone: string): string {
-  return /^[0-9]{10}$/.test(phone) ? `${phone.slice(0, 5)} ${phone.slice(5)}` : phone;
 }
 
 const dayButton = "flex min-h-14 items-center justify-center rounded-xl border-2 text-lg font-semibold";

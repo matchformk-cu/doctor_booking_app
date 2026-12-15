@@ -42,7 +42,7 @@ export type BookingInput = { date: string; time: string; name: string; phone: st
 
 export type BookSlotResult =
   | { ok: true; booking: { date: string; time: string; name: string } }
-  | { ok: false; error: "taken" | "bad-name" | "bad-phone" | "bad-slot" | "server" };
+  | { ok: false; error: "taken" | "limit" | "bad-name" | "bad-phone" | "bad-slot" | "server" };
 
 export async function bookSlot(input: BookingInput): Promise<BookSlotResult> {
   const date = String(input?.date ?? "");
@@ -66,6 +66,8 @@ export async function bookSlot(input: BookingInput): Promise<BookSlotResult> {
   if (error) {
     // 23505 = unique_violation: someone else holds this slot. The database decided, not us.
     if (error.code === "23505") return { ok: false, error: "taken" };
+    // Raised by the database trigger in 0003_phone_limit.sql: this phone already has the maximum upcoming bookings.
+    if (error.code === "P0001" && error.message === "phone_limit_reached") return { ok: false, error: "limit" };
     // 23514 = check_violation: the database refused an invalid slot or detail.
     if (error.code === "23514") return { ok: false, error: "bad-slot" };
     console.error("bookSlot failed:", error.code, error.message);
